@@ -1,0 +1,143 @@
+======================================================================
+Babblib Hierarchical Encryption Demo
+======================================================================
+
+Scenario: Corporate Document Hierarchy
+- Company Structure (root)
+  ├── Engineering Division
+  │   ├── Project Alpha (Secret)
+  │   │   ├── Algorithm Design
+  │   │   └── Source Code
+  │   └── Project Beta (Confidential)
+  │       └── Specifications
+  └── Sales Division
+      └── Q4 Strategy
+
+[1] Setting up users with different access levels...
+  ✓ CEO: Top Secret, all departments
+  ✓ Engineering Manager: Secret, Engineering dept
+  ✓ Engineer: Confidential, Engineering dept
+  ✓ Sales Rep: Confidential, Sales dept
+
+[2] Creating encrypted document hierarchy...
+  ✓ Created Algorithm Design block: 8K3J5lK-IMGz3P07...
+  ✓ Created Source Code block: S0dyzqA5r2VzrRgj...
+  ✓ Created Specifications block: Dx61RKs9CcF75dm_...
+  ✓ Created Q4 Strategy block: ox7d5sl1xdGIFYJ0...
+  ✓ Created Project Alpha block: -JGHOjbnbf6UfzBl...
+  ✓ Created Project Beta block: FbPtpunL6zdUPIbB...
+  ✓ Created Sales Division block: SzsCstOAsnRWg4A0...
+  ✓ Created Engineering Division block: gXaCdbCSzJkR4Pu0...
+  ✓ Created Root block: xBRbwTPc8sdPMUzl...
+
+[3] Setting up access control policies...
+  ✓ Setup 9 block policies with ReBAC sharing
+
+[4] Testing access for different users...
+
+  ============================================================
+  User: ceo
+  ============================================================
+    📁 Company Structure [internal]
+       └─ company: TechCorp
+       └─ founded: 2020
+       └─ Children (2):
+          📁 Engineering Division [confidential]
+             └─ division: Engineering
+             └─ headcount: 150
+             └─ Children (2):
+                📁 Project Alpha [secret]
+                   └─ project: Alpha
+                   └─ budget: 5000000
+                   └─ Children (2):
+                      📁 Algorithm Design [secret]
+                         └─ algorithm: AES-256-GCM with HSM protectio...
+                      📁 Source Code [secret]
+                         └─ code: def encrypt(data): ...
+                📁 Project Beta [confidential]
+                   └─ project: Beta
+                   └─ budget: 2000000
+                   └─ Children (1):
+                      📁 Specifications [confidential]
+                         └─ specs: System architecture v2.0
+          📁 Sales Division [confidential]
+             └─ division: Sales
+             └─ headcount: 50
+             └─ Children (1):
+                📁 Q4 Strategy [confidential]
+                   └─ strategy: Target Fortune 500 companies
+
+    Summary: 3 keys, 3 accessible blocks
+
+  ============================================================
+  User: eng_manager
+  ============================================================
+    📁 Company Structure [internal]
+       └─ company: TechCorp
+       └─ founded: 2020
+       └─ Children (1):
+          📁 Engineering Division [confidential]
+             └─ division: Engineering
+             └─ headcount: 150
+             └─ Children (2):
+                📁 Project Alpha [secret]
+                   └─ project: Alpha
+                   └─ budget: 5000000
+                   └─ Children (2):
+                      📁 Algorithm Design [secret]
+                         └─ algorithm: AES-256-GCM with HSM protectio...
+                      📁 Source Code [secret]
+                         └─ code: def encrypt(data): ...
+                📁 Project Beta [confidential]
+                   └─ project: Beta
+                   └─ budget: 2000000
+                   └─ Children (1):
+                      📁 Specifications [confidential]
+                         └─ specs: System architecture v2.0
+
+    Summary: 3 keys, 2 accessible blocks
+
+  ============================================================
+  User: engineer
+  ============================================================
+    📁 Company Structure [internal]
+       └─ company: TechCorp
+       └─ founded: 2020
+       └─ Children (1):
+          📁 Engineering Division [confidential]
+             └─ division: Engineering
+             └─ headcount: 150
+             └─ Children (1):
+                📁 Project Beta [confidential]
+                   └─ project: Beta
+                   └─ budget: 2000000
+                   └─ Children (1):
+                      📁 Specifications [confidential]
+                         └─ specs: System architecture v2.0
+
+    Summary: 3 keys, 2 accessible blocks
+
+  ============================================================
+  User: sales_rep
+  ============================================================
+    📁 Company Structure [internal]
+       └─ company: TechCorp
+       └─ founded: 2020
+       └─ Children (1):
+          📁 Sales Division [confidential]
+             └─ division: Sales
+             └─ headcount: 50
+             └─ Children (1):
+                📁 Q4 Strategy [confidential]
+                   └─ strategy: Target Fortune 500 companies
+
+    Summary: 3 keys, 2 accessible blocks
+
+======================================================================
+Demo complete!
+
+Key Observations:
+- Users only see branches they have keys for
+- Children of unauthorized blocks are invisible (encrypted refs)
+- Structure is hidden from unauthorized users
+======================================================================

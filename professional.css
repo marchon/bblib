@@ -1,0 +1,250 @@
+/* Professional PDF Stylesheet */
+
+@page {
+  size: letter;
+  margin: 1in 1in 1.2in 1in;
+  
+  @top-center {
+    content: string(doctitle);
+    font-family: "DejaVu Sans", "Arial", sans-serif;
+    font-size: 9pt;
+    color: #666;
+    border-bottom: 0.5pt solid #ccc;
+    padding-bottom: 8pt;
+  }
+  
+  @bottom-center {
+    content: counter(page);
+    font-family: "DejaVu Sans", "Arial", sans-serif;
+    font-size: 9pt;
+    color: #666;
+  }
+  
+  @bottom-right {
+    content: "Confidential";
+    font-family: "DejaVu Sans", "Arial", sans-serif;
+    font-size: 8pt;
+    color: #999;
+    font-style: italic;
+  }
+}
+
+@page:first {
+  @top-center {
+    content: none;
+  }
+  @bottom-right {
+    content: none;
+  }
+}
+
+/* Base Typography */
+body {
+  font-family: "DejaVu Serif", "Georgia", "Times New Roman", serif;
+  font-size: 11pt;
+  line-height: 1.6;
+  color: #333;
+  max-width: none;
+}
+
+/* Title Page / Cover */
+h1 {
+  string-set: doctitle content();
+  font-family: "DejaVu Sans", "Arial", sans-serif;
+  font-size: 24pt;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin-top: 0;
+  margin-bottom: 0.5em;
+  padding-bottom: 0.3em;
+  border-bottom: 2pt solid #1a365d;
+  page-break-after: avoid;
+}
+
+h1:first-of-type {
+  margin-top: 2in;
+  text-align: center;
+  font-size: 28pt;
+  border-bottom: 3pt solid #1a365d;
+  padding-bottom: 0.5em;
+}
+
+/* Headings */
+h2 {
+  font-family: "DejaVu Sans", "Arial", sans-serif;
+  font-size: 16pt;
+  font-weight: 600;
+  color: #1a365d;
+  margin-top: 1.5em;
+  margin-bottom: 0.5em;
+  page-break-after: avoid;
+}
+
+h3 {
+  font-family: "DejaVu Sans", "Arial", sans-serif;
+  font-size: 13pt;
+  font-weight: 600;
+  color: #2c5282;
+  margin-top: 1.2em;
+  margin-bottom: 0.4em;
+  page-break-after: avoid;
+}
+
+h4 {
+  font-family: "DejaVu Sans", "Arial", sans-serif;
+  font-size: 11pt;
+  font-weight: 600;
+  color: #2d3748;
+  margin-top: 1em;
+  margin-bottom: 0.3em;
+  page-break-after: avoid;
+}
+
+/* Paragraphs */
+p {
+  margin-bottom: 0.8em;
+  text-align: justify;
+  hyphens: auto;
+}
+
+/* Lists */
+ul, ol {
+  margin-left: 1.5em;
+  margin-bottom: 0.8em;
+}
+
+li {
+  margin-bottom: 0.3em;
+}
+
+/* Code Blocks */
+pre {
+  background-color: #f7fafc;
+  border: 1pt solid #e2e8f0;
+  border-radius: 4pt;
+  padding: 10pt;
+  font-family: "DejaVu Sans Mono", "Consolas", "Monaco", monospace;
+  font-size: 9pt;
+  line-height: 1.4;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  margin-bottom: 1em;
+  page-break-inside: avoid;
+}
+
+code {
+  font-family: "DejaVu Sans Mono", "Consolas", "Monaco", monospace;
+  font-size: 9.5pt;
+  background-color: #f7fafc;
+  padding: 1pt 3pt;
+  border-radius: 2pt;
+  color: #2d3748;
+}
+
+pre code {
+  background: none;
+  padding: 0;
+}
+
+/* Tables */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1em 0;
+  font-size: 10pt;
+  page-break-inside: auto;
+}
+
+thead {
+  display: table-header-group;
+}
+
+tr {
+  page-break-inside: avoid;
+}
+
+th {
+  background-color: #1a365d;
+  color: white;
+  font-family: "DejaVu Sans", "Arial", sans-serif;
+  font-weight: 600;
+  padding: 8pt;
+  text-align: left;
+  border: 1pt solid #1a365d;
+}
+
+td {
+  padding: 8pt;
+  border: 1pt solid #e2e8f0;
+  vertical-align: top;
+}
+
+tr:nth-child(even) {
+  background-color: #f7fafc;
+}
+
+/* Blockquotes */
+blockquote {
+  margin: 1em 0;
+  padding: 0.5em 1em;
+  border-left: 4pt solid #1a365d;
+  background-color: #f7fafc;
+  font-style: italic;
+}
+
+/* Links */
+a {
+  color: #2c5282;
+  text-decoration: none;
+}
+
+a[href]::after {
+  content: " (" attr(href) ")";
+  font-size: 9pt;
+  color: #666;
+}
+
+/* Horizontal Rules */
+hr {
+  border: none;
+  border-top: 1pt solid #e2e8f0;
+  margin: 1.5em 0;
+}
+
+/* Images */
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 1em auto;
+}
+
+/* Definition Lists */
+dt {
+  font-weight: bold;
+  margin-top: 0.5em;
+}
+
+dd {
+  margin-left: 1.5em;
+  margin-bottom: 0.5em;
+}
+
+/* Emphasis */
+strong {
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+em {
+  font-style: italic;
+}
+
+/* Print-specific */
+@media print {
+  body {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

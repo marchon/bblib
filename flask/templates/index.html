@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Babblib - Secure Data Viewer</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #eee;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            padding: 40px 0;
+        }
+        
+        h1 {
+            font-size: 3em;
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #888;
+            font-size: 1.1em;
+        }
+        
+        .panel {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .panel h2 {
+            color: #00d4ff;
+            margin-bottom: 16px;
+            font-size: 1.3em;
+        }
+        
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+        
+        .status.authenticated {
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+        }
+        
+        .status.unauthenticated {
+            background: rgba(255, 100, 100, 0.1);
+            border: 1px solid rgba(255, 100, 100, 0.3);
+        }
+        
+        .status-icon {
+            font-size: 24px;
+        }
+        
+        .status-text {
+            flex: 1;
+        }
+        
+        .status-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        
+        .status-detail {
+            font-size: 0.9em;
+            color: #888;
+        }
+        
+        .btn {
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            border: none;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 500;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 212, 255, 0.3);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            margin-left: 8px;
+        }
+        
+        .data-display {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            padding: 16px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.9em;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        
+        .access-denied {
+            text-align: center;
+            padding: 40px;
+            color: #ff6464;
+        }
+        
+        .access-denied-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+        
+        .access-granted {
+            text-align: center;
+            padding: 20px;
+            color: #64ff64;
+        }
+        
+        .attribute-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+        
+        .attribute-card {
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 8px;
+            padding: 16px;
+        }
+        
+        .attribute-label {
+            font-size: 0.8em;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+        
+        .attribute-value {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #00d4ff;
+        }
+        
+        .envelope-info {
+            margin-top: 16px;
+            padding: 12px;
+            background: rgba(123, 44, 191, 0.1);
+            border-radius: 8px;
+            font-size: 0.85em;
+        }
+        
+        .envelope-info code {
+            color: #7b2cbf;
+        }
+        
+        .demo-controls {
+            margin-top: 16px;
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+        }
+        
+        .demo-controls label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+        }
+        
+        .demo-controls select {
+            padding: 8px 12px;
+            border-radius: 6px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #eee;
+            font-size: 1em;
+        }
+        
+        .note {
+            padding: 12px 16px;
+            background: rgba(255, 200, 0, 0.1);
+            border-left: 4px solid #ffc800;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: #ccc;
+            margin-top: 16px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔐 Babblib</h1>
+            <p class="subtitle">PKI-Based Encrypted Attribute Access</p>
+        </header>
+        
+        <!-- Authentication Status -->
+        <div class="panel">
+            <h2>🔑 Authentication Status</h2>
+            <div id="auth-status" class="status unauthenticated">
+                <span class="status-icon">⚠️</span>
+                <div class="status-text">
+                    <div class="status-title">Not Authenticated</div>
+                    <div class="status-detail">Waiting for client certificate...</div>
+                </div>
+            </div>
+            
+            <!-- Demo Controls -->
+            <div class="demo-controls">
+                <label>
+                    <strong>Demo Mode:</strong> Simulate authentication as:
+                    <select id="user-select">
+                        <option value="">-- Select User --</option>
+                        <option value="user1">User 1 (Authorized)</option>
+                        <option value="user2">User 2 (Authorized)</option>
+                        <option value="user3">User 3 (Not Authorized)</option>
+                    </select>
+                </label>
+                <p style="margin-top: 8px; font-size: 0.85em; color: #888;">
+                    In production, authentication happens via mTLS with your browser certificate.
+                </p>
+            </div>
+        </div>
+        
+        <!-- Secure Data -->
+        <div class="panel">
+            <h2>📦 Secure Data Block</h2>
+            <button id="fetch-btn" class="btn" disabled>Fetch Encrypted Data</button>
+            <button id="decrypt-btn" class="btn btn-secondary" disabled>Attempt Decrypt</button>
+            
+            <div id="data-container" class="hidden" style="margin-top: 20px;">
+                <div id="encrypted-view">
+                    <h3 style="margin-bottom: 12px; color: #888;">Encrypted Data Block</h3>
+                    <div id="encrypted-data" class="data-display"></div>
+                    
+                    <div class="envelope-info">
+                        <strong>📎 Your Envelope:</strong>
+                        <span id="envelope-status">Checking...</span>
+                    </div>
+                </div>
+                
+                <div id="decrypted-view" class="hidden" style="margin-top: 20px;">
+                    <h3 style="margin-bottom: 12px; color: #64ff64;">✓ Decrypted Data</h3>
+                    <div id="decrypted-data" class="data-display"></div>
+                    
+                    <div class="attribute-grid" id="attributes-grid">
+                        <!-- Attributes will be populated here -->
+                    </div>
+                </div>
+                
+                <div id="access-denied-view" class="hidden access-denied">
+                    <div class="access-denied-icon">🚫</div>
+                    <h3>Access Denied</h3>
+                    <p>Your certificate does not have access to this data.</p>
+                    <p style="margin-top: 8px; font-size: 0.9em; color: #888;">
+                        The data block does not contain an envelope for your public key.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Technical Info -->
+        <div class="panel">
+            <h2>🔧 How It Works</h2>
+            <div class="data-display">
+{
+  "encryption_scheme": "Envelope Encryption",
+  "data_encryption": "AES-256-GCM",
+  "key_encryption": "RSA-OAEP-SHA256",
+  "access_control": "PKI-based per-user envelopes",
+  "padding": "Random entries to obfuscate structure"
+}
+            </div>
+            
+            <div class="note">
+                <strong>Note:</strong> In a production implementation, decryption would happen
+                <strong>client-side</strong> using the WebCrypto API with your private key.
+                This demo shows server-side decryption for demonstration purposes.
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // State
+        let currentUser = null;
+        let currentDataBlock = null;
+        
+        // DOM Elements
+        const authStatus = document.getElementById('auth-status');
+        const userSelect = document.getElementById('user-select');
+        const fetchBtn = document.getElementById('fetch-btn');
+        const decryptBtn = document.getElementById('decrypt-btn');
+        const dataContainer = document.getElementById('data-container');
+        const encryptedData = document.getElementById('encrypted-data');
+        const envelopeStatus = document.getElementById('envelope-status');
+        const decryptedView = document.getElementById('decrypted-view');
+        const decryptedData = document.getElementById('decrypted-data');
+        const accessDeniedView = document.getElementById('access-denied-view');
+        const attributesGrid = document.getElementById('attributes-grid');
+        
+        // Helper: Update auth status display
+        function updateAuthStatus(user) {
+            if (user) {
+                authStatus.className = 'status authenticated';
+                authStatus.innerHTML = `
+                    <span class="status-icon">✅</span>
+                    <div class="status-text">
+                        <div class="status-title">Authenticated as ${user.user_id}</div>
+                        <div class="status-detail">Subject: ${user.subject || 'N/A'}</div>
+                    </div>
+                `;
+                fetchBtn.disabled = false;
+            } else {
+                authStatus.className = 'status unauthenticated';
+                authStatus.innerHTML = `
+                    <span class="status-icon">⚠️</span>
+                    <div class="status-text">
+                        <div class="status-title">Not Authenticated</div>
+                        <div class="status-detail">Select a user above to continue</div>
+                    </div>
+                `;
+                fetchBtn.disabled = true;
+                decryptBtn.disabled = true;
+            }
+        }
+        
+        // Helper: Truncate long strings for display
+        function truncate(str, len = 50) {
+            if (!str) return 'N/A';
+            if (str.length <= len) return str;
+            return str.substring(0, len) + '...';
+        }
+        
+        // Event: User selection
+        userSelect.addEventListener('change', async (e) => {
+            const userId = e.target.value;
+            
+            if (!userId) {
+                currentUser = null;
+                updateAuthStatus(null);
+                return;
+            }
+            
+            // Authenticate with the server (simulated via header in demo)
+            try {
+                const response = await fetch('/api/whoami', {
+                    headers: { 'X-Dev-Bypass-Auth': userId }
+                });
+                currentUser = await response.json();
+                updateAuthStatus(currentUser);
+            } catch (err) {
+                console.error('Auth error:', err);
+                alert('Authentication failed');
+            }
+        });
+        
+        // Event: Fetch encrypted data
+        fetchBtn.addEventListener('click', async () => {
+            if (!currentUser) return;
+            
+            try {
+                const response = await fetch('/api/secure-data', {
+                    headers: { 'X-Dev-Bypass-Auth': currentUser.user_id }
+                });
+                const result = await response.json();
+                
+                currentDataBlock = result.data_block;
+                
+                // Display encrypted data info
+                dataContainer.classList.remove('hidden');
+                encryptedData.textContent = JSON.stringify({
+                    encrypted_data: truncate(currentDataBlock.encrypted_data, 40),
+                    nonce: truncate(currentDataBlock.nonce, 20),
+                    envelope_count: Object.keys(currentDataBlock.envelopes).length,
+                    padding_count: currentDataBlock.padding_entries.length
+                }, null, 2);
+                
+                // Check envelope access
+                if (result.has_access) {
+                    envelopeStatus.innerHTML = '<span style="color: #64ff64;">✓ Found - You have access</span>';
+                    decryptBtn.disabled = false;
+                    decryptBtn.style.display = 'inline-block';
+                    accessDeniedView.classList.add('hidden');
+                } else {
+                    envelopeStatus.innerHTML = '<span style="color: #ff6464;">✗ Not Found - Access Denied</span>';
+                    decryptBtn.disabled = true;
+                    decryptBtn.style.display = 'none';
+                    decryptedView.classList.add('hidden');
+                    accessDeniedView.classList.remove('hidden');
+                }
+                
+            } catch (err) {
+                console.error('Fetch error:', err);
+                alert('Failed to fetch data');
+            }
+        });
+        
+        // Event: Attempt decryption
+        decryptBtn.addEventListener('click', async () => {
+            if (!currentUser || !currentDataBlock) return;
+            
+            try {
+                // In production, this would be done client-side with WebCrypto
+                // For demo, we use the admin decrypt endpoint
+                const response = await fetch('/api/admin/decrypt', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Dev-Bypass-Auth': currentUser.user_id
+                    },
+                    body: JSON.stringify({
+                        data_id: 'sample_data',
+                        user_id: currentUser.user_id
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    const data = JSON.parse(result.decrypted);
+                    
+                    decryptedView.classList.remove('hidden');
+                    accessDeniedView.classList.add('hidden');
+                    decryptedData.textContent = JSON.stringify(data, null, 2);
+                    
+                    // Display attributes as cards
+                    attributesGrid.innerHTML = '';
+                    for (const [key, value] of Object.entries(data.attributes)) {
+                        const card = document.createElement('div');
+                        card.className = 'attribute-card';
+                        card.innerHTML = `
+                            <div class="attribute-label">${key}</div>
+                            <div class="attribute-value">${value}</div>
+                        `;
+                        attributesGrid.appendChild(card);
+                    }
+                    
+                } else {
+                    alert('Decryption failed: ' + result.message);
+                }
+                
+            } catch (err) {
+                console.error('Decrypt error:', err);
+                alert('Decryption failed');
+            }
+        });
+        
+        // Initial state
+        updateAuthStatus(null);
+    </script>
+</body>
+</html>

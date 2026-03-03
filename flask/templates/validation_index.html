@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Babblib Validation Server - Dynamic Access Control</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #eee;
+            padding: 20px;
+        }
+        
+        .container { max-width: 1200px; margin: 0 auto; }
+        
+        header { text-align: center; padding: 40px 0; }
+        h1 {
+            font-size: 2.5em;
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        .subtitle { color: #888; }
+        
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 20px; }
+        
+        .panel {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 24px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .panel h2 {
+            color: #00d4ff;
+            margin-bottom: 16px;
+            font-size: 1.2em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .form-group { margin-bottom: 16px; }
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 0.9em;
+            color: #aaa;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 6px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #eee;
+            font-size: 0.95em;
+        }
+        .form-group textarea { min-height: 80px; resize: vertical; }
+        
+        .btn {
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.95em;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 212, 255, 0.3); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-secondary { background: rgba(255, 255, 255, 0.1); }
+        
+        .result {
+            margin-top: 12px;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.85em;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .result.success { border-left: 3px solid #64ff64; }
+        .result.error { border-left: 3px solid #ff6464; }
+        
+        .user-selector {
+            margin-bottom: 20px;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+        }
+        
+        .attribute-card {
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 12px;
+        }
+        .attribute-card .label { font-size: 0.75em; color: #888; text-transform: uppercase; }
+        .attribute-card .value { font-size: 1.1em; color: #00d4ff; }
+        
+        .policy-builder { display: flex; flex-direction: column; gap: 12px; }
+        .policy-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            background: rgba(123, 44, 191, 0.3);
+            border-radius: 12px;
+            font-size: 0.85em;
+        }
+        .policy-tag .remove { cursor: pointer; opacity: 0.7; }
+        .policy-tag .remove:hover { opacity: 1; }
+        
+        .data-item {
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .data-item:hover { background: rgba(255, 255, 255, 0.1); }
+        .data-item.selected { border: 1px solid #00d4ff; }
+        
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            margin-left: 8px;
+        }
+        .badge-success { background: rgba(100, 255, 100, 0.2); color: #64ff64; }
+        .badge-error { background: rgba(255, 100, 100, 0.2); color: #ff6464; }
+        
+        .tabs { display: flex; gap: 4px; margin-bottom: 16px; }
+        .tab {
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.05);
+            border: none;
+            color: #888;
+            cursor: pointer;
+            border-radius: 6px;
+        }
+        .tab.active { background: rgba(0, 212, 255, 0.2); color: #00d4ff; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        
+        .full-width { grid-column: 1 / -1; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔐 Babblib Validation Server</h1>
+            <p class="subtitle">Dynamic Attribute-Based Access Control</p>
+        </header>
+        
+        <!-- User Selection -->
+        <div class="panel user-selector">
+            <label><strong>Demo Mode:</strong> Authenticate as:</label>
+            <select id="user-select" style="margin-left: 10px; padding: 6px 12px;">
+                <option value="">-- Select User --</option>
+                <option value="user1">User 1 - Engineering, Secret, Developer</option>
+                <option value="user2">User 2 - Sales, Confidential, Sales Rep</option>
+                <option value="user3">User 3 - Engineering, Public, Intern</option>
+            </select>
+            <span id="auth-status" style="margin-left: 15px; color: #888;">Not authenticated</span>
+        </div>
+        
+        <div class="grid">
+            <!-- My Attributes Panel -->
+            <div class="panel">
+                <h2>👤 My Attributes</h2>
+                <div id="attributes-container">
+                    <p style="color: #666;">Select a user to view attributes...</p>
+                </div>
+            </div>
+            
+            <!-- Encrypt Data Panel -->
+            <div class="panel">
+                <h2>🔒 Encrypt Data with Policy</h2>
+                <div class="form-group">
+                    <label>Data to Encrypt:</label>
+                    <textarea id="encrypt-data" placeholder="Enter secret data...">Nuclear reactor design specifications - CONFIDENTIAL</textarea>
+                </div>
+                <div class="form-group">
+                    <label>Minimum Clearance:</label>
+                    <select id="policy-clearance">
+                        <option value="public">Public</option>
+                        <option value="confidential">Confidential</option>
+                        <option value="secret" selected>Secret</option>
+                        <option value="topsecret">Top Secret</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Allowed Departments (comma-separated):</label>
+                    <input type="text" id="policy-departments" placeholder="Engineering, Research" value="Engineering">
+                </div>
+                <div class="form-group">
+                    <label>Required Roles (comma-separated):</label>
+                    <input type="text" id="policy-roles" placeholder="developer, admin">
+                </div>
+                <button class="btn" id="encrypt-btn" disabled>Encrypt Data</button>
+                <div id="encrypt-result" class="result" style="display: none;"></div>
+            </div>
+            
+            <!-- Available Data Panel -->
+            <div class="panel">
+                <h2>📦 Available Encrypted Data</h2>
+                <button class="btn btn-secondary" id="refresh-data-btn" disabled>Refresh</button>
+                <div id="data-list" style="margin-top: 12px;">
+                    <p style="color: #666;">Click refresh to load data...</p>
+                </div>
+            </div>
+            
+            <!-- Access Request Panel -->
+            <div class="panel">
+                <h2>🔑 Request Access</h2>
+                <div class="form-group">
+                    <label>Data ID:</label>
+                    <input type="text" id="access-data-id" placeholder="Paste data ID here..." readonly>
+                </div>
+                <div id="selected-policy" style="font-size: 0.85em; color: #888; margin-bottom: 12px;"></div>
+                <button class="btn" id="request-access-btn" disabled>Request Access</button>
+                <div id="access-result" class="result" style="display: none;"></div>
+            </div>
+            
+            <!-- Decrypt Panel -->
+            <div class="panel full-width">
+                <h2>📤 Decrypt Data</h2>
+                <div class="form-group">
+                    <label>Data ID to Decrypt:</label>
+                    <input type="text" id="decrypt-data-id" placeholder="Enter data ID...">
+                </div>
+                <button class="btn" id="decrypt-btn" disabled>Decrypt</button>
+                <div id="decrypt-result" class="result" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // State
+        let currentUser = null;
+        let userAttributes = null;
+        let selectedDataId = null;
+        
+        // DOM Elements
+        const userSelect = document.getElementById('user-select');
+        const authStatus = document.getElementById('auth-status');
+        const attributesContainer = document.getElementById('attributes-container');
+        const encryptBtn = document.getElementById('encrypt-btn');
+        const refreshDataBtn = document.getElementById('refresh-data-btn');
+        const requestAccessBtn = document.getElementById('request-access-btn');
+        const decryptBtn = document.getElementById('decrypt-btn');
+        
+        // Helper: API call
+        async function apiCall(endpoint, options = {}) {
+            const headers = {
+                'Content-Type': 'application/json',
+                ...(options.headers || {})
+            };
+            
+            if (currentUser) {
+                headers['X-Dev-Bypass-Auth'] = currentUser;
+            }
+            
+            const response = await fetch(endpoint, {
+                ...options,
+                headers
+            });
+            
+            return response.json();
+        }
+        
+        // Helper: Show result
+        function showResult(elementId, data, isError = false) {
+            const el = document.getElementById(elementId);
+            el.style.display = 'block';
+            el.className = `result ${isError ? 'error' : 'success'}`;
+            el.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+        }
+        
+        // Event: User selection
+        userSelect.addEventListener('change', async () => {
+            currentUser = userSelect.value;
+            
+            if (!currentUser) {
+                authStatus.textContent = 'Not authenticated';
+                authStatus.style.color = '#888';
+                attributesContainer.innerHTML = '<p style="color: #666;">Select a user to view attributes...</p>';
+                encryptBtn.disabled = true;
+                refreshDataBtn.disabled = true;
+                requestAccessBtn.disabled = true;
+                decryptBtn.disabled = true;
+                return;
+            }
+            
+            authStatus.textContent = `Authenticated as ${currentUser}`;
+            authStatus.style.color = '#64ff64';
+            
+            // Fetch attributes
+            try {
+                const data = await apiCall('/api/directory/me');
+                if (data.error) {
+                    attributesContainer.innerHTML = `<p style="color: #ff6464;">${data.error}</p>`;
+                    userAttributes = null;
+                } else {
+                    userAttributes = data.user;
+                    attributesContainer.innerHTML = `
+                        <div class="attribute-card">
+                            <div class="label">User ID</div>
+                            <div class="value">${data.user.user_id}</div>
+                        </div>
+                        <div class="attribute-card">
+                            <div class="label">Email</div>
+                            <div class="value">${data.user.email}</div>
+                        </div>
+                        <div class="attribute-card">
+                            <div class="label">Department</div>
+                            <div class="value">${data.user.department}</div>
+                        </div>
+                        <div class="attribute-card">
+                            <div class="label">Clearance</div>
+                            <div class="value">${data.user.clearance_level}</div>
+                        </div>
+                        <div class="attribute-card">
+                            <div class="label">Roles</div>
+                            <div class="value">${data.user.roles.join(', ')}</div>
+                        </div>
+                    `;
+                }
+                
+                // Enable buttons
+                encryptBtn.disabled = false;
+                refreshDataBtn.disabled = false;
+                decryptBtn.disabled = false;
+                
+            } catch (err) {
+                attributesContainer.innerHTML = `<p style="color: #ff6464;">Error: ${err.message}</p>`;
+            }
+        });
+        
+        // Event: Encrypt data
+        encryptBtn.addEventListener('click', async () => {
+            const data = document.getElementById('encrypt-data').value;
+            const clearance = document.getElementById('policy-clearance').value;
+            const departments = document.getElementById('policy-departments').value
+                .split(',').map(s => s.trim()).filter(s => s);
+            const roles = document.getElementById('policy-roles').value
+                .split(',').map(s => s.trim()).filter(s => s);
+            
+            try {
+                const result = await apiCall('/api/encrypt', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        data: btoa(data),
+                        policy: {
+                            min_clearance: clearance,
+                            allowed_departments: departments.length > 0 ? departments : undefined,
+                            required_roles: roles.length > 0 ? roles : undefined
+                        }
+                    })
+                });
+                
+                if (result.error) {
+                    showResult('encrypt-result', result.error, true);
+                } else {
+                    showResult('encrypt-result', {
+                        message: 'Data encrypted successfully!',
+                        data_id: result.data_id,
+                        policy: result.policy_expression
+                    });
+                }
+            } catch (err) {
+                showResult('encrypt-result', `Error: ${err.message}`, true);
+            }
+        });
+        
+        // Event: Refresh data list
+        refreshDataBtn.addEventListener('click', async () => {
+            // For demo, we'll just show sample data IDs that were created
+            // In real app, this would fetch from /api/data/list
+            const dataList = document.getElementById('data-list');
+            dataList.innerHTML = '<p style="color: #888; font-size: 0.9em;">Data IDs must be obtained from the encrypter. Use the data_id from encryption result.</p>';
+        });
+        
+        // Event: Request access
+        requestAccessBtn.addEventListener('click', async () => {
+            const dataId = document.getElementById('access-data-id').value;
+            if (!dataId) return;
+            
+            try {
+                const result = await apiCall('/api/access/request', {
+                    method: 'POST',
+                    body: JSON.stringify({ data_id: dataId })
+                });
+                
+                if (result.error) {
+                    showResult('access-result', result.message || result.error, true);
+                } else {
+                    showResult('access-result', {
+                        message: 'Access granted!',
+                        session_key_id: result.session_key.key_id,
+                        expires: result.expires_at
+                    });
+                }
+            } catch (err) {
+                showResult('access-result', `Error: ${err.message}`, true);
+            }
+        });
+        
+        // Event: Decrypt
+        decryptBtn.addEventListener('click', async () => {
+            const dataId = document.getElementById('decrypt-data-id').value;
+            if (!dataId) {
+                showResult('decrypt-result', 'Please enter a data ID', true);
+                return;
+            }
+            
+            try {
+                const result = await apiCall('/api/decrypt', {
+                    method: 'POST',
+                    body: JSON.stringify({ data_id: dataId })
+                });
+                
+                if (result.error) {
+                    showResult('decrypt-result', result.message || result.error, true);
+                } else {
+                    showResult('decrypt-result', {
+                        message: 'Decryption successful!',
+                        decrypted_text: result.decrypted_text
+                    });
+                }
+            } catch (err) {
+                showResult('decrypt-result', `Error: ${err.message}`, true);
+            }
+        });
+    </script>
+</body>
+</html>
